@@ -1,0 +1,964 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<style>
+  :root {
+    --bg-main: #12161f;
+    --bg-card: #1a202c;
+    --bg-patch: #222938;
+    --accent-primary: #ff6d00;
+    --accent-secondary: #00b0ff;
+    --accent-craft: #ffd54f;
+    --text-main: #f5f7fa;
+    --text-muted: #9aa5b1;
+    --stitch-color: rgba(255, 255, 255, 0.16);
+    --btn-play-bg: linear-gradient(135deg, #ff7043, #e65100);
+    --btn-play-shadow: rgba(230, 81, 0, 0.45);
+  }
+
+  body.season-winter {
+    --bg-main: #0b1526;
+    --bg-card: #13223b;
+    --bg-patch: #192d4d;
+    --accent-primary: #03a9f4;
+    --accent-secondary: #81d4fa;
+    --accent-craft: #fff59d;
+    --btn-play-bg: linear-gradient(135deg, #29b6f6, #0277bd);
+    --btn-play-shadow: rgba(2, 136, 209, 0.45);
+  }
+
+  body.season-spring {
+    --bg-main: #1d1124;
+    --bg-card: #2a1934;
+    --bg-patch: #382145;
+    --accent-primary: #ec407a;
+    --accent-secondary: #f48fb1;
+    --accent-craft: #c5e1a5;
+    --btn-play-bg: linear-gradient(135deg, #f06292, #c2185b);
+    --btn-play-shadow: rgba(216, 27, 96, 0.45);
+  }
+
+  body.season-summer {
+    --bg-main: #0e2117;
+    --bg-card: #153022;
+    --bg-patch: #1d402e;
+    --accent-primary: #43a047;
+    --accent-secondary: #a5d6a7;
+    --accent-craft: #ffd54f;
+    --btn-play-bg: linear-gradient(135deg, #66bb6a, #2e7d32);
+    --btn-play-shadow: rgba(46, 125, 50, 0.45);
+  }
+
+  body.season-autumn {
+    --bg-main: #21130b;
+    --bg-card: #301c10;
+    --bg-patch: #402515;
+    --accent-primary: #ff7043;
+    --accent-secondary: #ffcc80;
+    --accent-craft: #ffe082;
+    --btn-play-bg: linear-gradient(135deg, #ff8a65, #d84315);
+    --btn-play-shadow: rgba(230, 81, 0, 0.45);
+  }
+
+  * {
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0;
+    user-select: none;
+    font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+  }
+
+  body {
+    background: var(--bg-main);
+    color: var(--text-main);
+    height: 100vh;
+    overflow: hidden;
+    display: flex;
+    flex-direction: column;
+    transition: background 0.4s ease;
+  }
+
+  #season-canvas {
+    position: fixed;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+    pointer-events: none;
+    z-index: 0;
+  }
+  .topbar {
+    position: relative;
+    z-index: 2;
+    height: 54px;
+    background: rgba(15, 19, 28, 0.78);
+    backdrop-filter: blur(10px);
+    border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 0 20px;
+    -webkit-app-region: drag;
+  }
+
+  .brand {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+  }
+
+  .brand-badge {
+    background: var(--accent-craft);
+    color: #1a1a1a;
+    font-weight: 900;
+    font-size: 16px;
+    padding: 4px 10px;
+    border-radius: 10px;
+    transform: rotate(-2deg);
+    box-shadow: 0 3px 8px rgba(0, 0, 0, 0.35);
+    letter-spacing: 0.5px;
+  }
+
+  .brand-ver {
+    font-size: 12px;
+    color: var(--text-muted);
+    font-weight: 600;
+  }
+
+  .top-controls {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    -webkit-app-region: no-drag;
+  }
+
+  .pill-group {
+    display: flex;
+    background: rgba(0, 0, 0, 0.35);
+    border-radius: 10px;
+    padding: 3px;
+    border: 1px solid rgba(255, 255, 255, 0.08);
+  }
+
+  .pill-btn {
+    background: transparent;
+    border: none;
+    color: var(--text-muted);
+    padding: 4px 11px;
+    border-radius: 8px;
+    font-size: 12px;
+    font-weight: 700;
+    cursor: pointer;
+    transition: all 0.2s cubic-bezier(0.22, 1, 0.36, 1);
+  }
+
+  .pill-btn.active {
+    background: var(--accent-primary);
+    color: #fff;
+    box-shadow: 0 2px 6px rgba(0, 0, 0, 0.3);
+  }
+
+  select.top-select {
+    background: rgba(0, 0, 0, 0.4);
+    color: var(--text-main);
+    border: 1px solid rgba(255, 255, 255, 0.14);
+    border-radius: 8px;
+    padding: 5px 8px;
+    font-size: 12px;
+    font-weight: 600;
+    cursor: pointer;
+    outline: none;
+  }
+
+  .win-btn {
+    width: 28px;
+    height: 28px;
+    border-radius: 50%;
+    border: none;
+    background: rgba(255, 255, 255, 0.1);
+    color: #fff;
+    font-weight: bold;
+    cursor: pointer;
+    transition: transform 0.18s ease, background 0.18s ease;
+  }
+
+  .win-btn:hover {
+    transform: scale(1.1);
+    background: rgba(255, 255, 255, 0.22);
+  }
+
+  .win-btn.close:hover {
+    background: #e53935;
+  }
+
+  .main-layout {
+    position: relative;
+    z-index: 1;
+    flex: 1;
+    display: grid;
+    grid-template-columns: 1fr 270px;
+    gap: 16px;
+    padding: 16px 20px;
+    overflow: hidden;
+  }
+
+  .craft-card {
+    background: var(--bg-card);
+    border-radius: 16px;
+    padding: 14px 16px;
+    position: relative;
+    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.28);
+    border: 1px solid rgba(255, 255, 255, 0.06);
+  }
+
+  .craft-card::after {
+    content: "";
+    position: absolute;
+    inset: 5px;
+    border-radius: 12px;
+    border: 1.5px dashed var(--stitch-color);
+    pointer-events: none;
+  }
+
+  .card-title {
+    font-size: 12px;
+    font-weight: 800;
+    text-transform: uppercase;
+    letter-spacing: 0.8px;
+    color: var(--accent-craft);
+    margin-bottom: 10px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+
+  /* Анимированные кнопки-стикеры */
+  .sticker-btn {
+    border: none;
+    border-radius: 11px;
+    padding: 9px 14px;
+    font-size: 13px;
+    font-weight: 700;
+    color: #fff;
+    background: #334155;
+    cursor: pointer;
+    transition: transform 0.18s cubic-bezier(0.34, 1.56, 0.64, 1), box-shadow 0.18s ease, filter 0.18s ease;
+    box-shadow: 0 3px 0 rgba(0, 0, 0, 0.35);
+  }
+
+  .sticker-btn:hover {
+    transform: translateY(-2px) scale(1.02);
+    filter: brightness(1.12);
+    box-shadow: 0 6px 14px rgba(0, 0, 0, 0.35);
+  }
+
+  .sticker-btn:active {
+    transform: translateY(1px) scale(0.98);
+    box-shadow: 0 1px 0 rgba(0, 0, 0, 0.4);
+  }
+
+  .sticker-btn.primary { background: var(--accent-primary); }
+  .sticker-btn.info { background: #0288d1; }
+  .sticker-btn.success { background: #2e7d32; }
+  .sticker-btn.purple { background: #7b1fa2; }
+  .sticker-btn.danger { background: #c62828; }
+  .left-col {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    overflow: hidden;
+  }
+
+  .nav-tabs {
+    display: flex;
+    gap: 8px;
+  }
+
+  .tab-btn {
+    background: var(--bg-card);
+    color: var(--text-muted);
+    border: 1px solid rgba(255, 255, 255, 0.08);
+    padding: 8px 16px;
+    border-radius: 12px;
+    font-size: 13px;
+    font-weight: 700;
+    cursor: pointer;
+    transition: all 0.2s ease;
+  }
+
+  .tab-btn:hover {
+    color: #fff;
+    transform: translateY(-1px);
+  }
+
+  .tab-btn.active {
+    background: var(--accent-primary);
+    color: #fff;
+    border-color: transparent;
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.3);
+  }
+
+  .tab-panel {
+    display: none;
+    flex-direction: column;
+    gap: 12px;
+    flex: 1;
+    overflow-y: auto;
+    padding-right: 4px;
+  }
+
+  .tab-panel.active {
+    display: flex;
+    animation: fadeSlide 0.24s ease;
+  }
+
+  @keyframes fadeSlide {
+    from { opacity: 0; transform: translateY(6px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+
+  .form-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 10px 14px;
+  }
+
+  .field {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+  }
+
+  .field label {
+    font-size: 11px;
+    font-weight: 700;
+    color: var(--text-muted);
+  }
+
+  .craft-input, .craft-select {
+    background: rgba(0, 0, 0, 0.32);
+    border: 1px solid rgba(255, 255, 255, 0.14);
+    border-radius: 9px;
+    color: var(--text-main);
+    padding: 7px 10px;
+    font-size: 13px;
+    outline: none;
+    transition: border-color 0.2s ease;
+  }
+
+  .craft-input:focus, .craft-select:focus {
+    border-color: var(--accent-secondary);
+  }
+
+  .check-row {
+    display: flex;
+    align-items: center;
+    gap: 9px;
+    font-size: 12.5px;
+    font-weight: 600;
+    cursor: pointer;
+    padding: 3px 0;
+  }
+
+  .check-row input[type="checkbox"] {
+    width: 16px;
+    height: 16px;
+    accent-color: var(--accent-primary);
+    cursor: pointer;
+  }
+
+  .row-inline {
+    display: flex;
+    gap: 8px;
+    align-items: center;
+  }
+
+  .right-col {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+  }
+
+  .status-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 12.5px;
+    font-weight: 700;
+    padding: 8px 12px;
+    border-radius: 10px;
+    background: rgba(0, 0, 0, 0.28);
+  }
+
+  .dot {
+    width: 10px;
+    height: 10px;
+    border-radius: 50%;
+    background: #ffa726;
+  }
+
+  .dot.ready { background: #66bb6a; box-shadow: 0 0 8px #66bb6a; }
+  .dot.err { background: #ef5350; box-shadow: 0 0 8px #ef5350; }
+
+  .bottom-dock {
+    position: relative;
+    z-index: 2;
+    height: 68px;
+    background: rgba(15, 19, 28, 0.85);
+    backdrop-filter: blur(10px);
+    border-top: 1px solid rgba(255, 255, 255, 0.08);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 0 22px;
+  }
+
+  .btn-play-hero {
+    background: var(--btn-play-bg);
+    color: #fff;
+    border: none;
+    border-radius: 14px;
+    padding: 12px 38px;
+    font-size: 19px;
+    font-weight: 900;
+    letter-spacing: 1px;
+    cursor: pointer;
+    box-shadow: 0 6px 20px var(--btn-play-shadow);
+    transition: transform 0.2s cubic-bezier(0.34, 1.56, 0.64, 1), filter 0.2s ease;
+    animation: heroPulse 2.8s infinite ease-in-out;
+  }
+
+  @keyframes heroPulse {
+    0%, 100% { transform: scale(1); }
+    50% { transform: scale(1.03); }
+  }
+
+  .btn-play-hero:hover {
+    animation: none;
+    transform: translateY(-2px) scale(1.04);
+    filter: brightness(1.12);
+  }
+
+  .btn-play-hero:active {
+    transform: translateY(1px) scale(0.98);
+  }
+</style>
+</head>
+<body class="season-winter">
+<canvas id="season-canvas"></canvas>
+
+<!-- ВЕРХНЯЯ ПАНЕЛЬ -->
+<div class="topbar pywebview-drag-region">
+  <div class="brand">
+    <span class="brand-badge" id="brand-title">Craft &amp; Stitch</span>
+    <span class="brand-ver" id="lbl-patch-ver">01.00</span>
+  </div>
+
+  <div class="top-controls">
+    <div class="pill-group">
+      <button class="pill-btn active" id="plat-ps3" onclick="setPlatform('PS3')">PS3</button>
+      <button class="pill-btn" id="plat-ps4" onclick="setPlatform('PS4')">PS4</button>
+    </div>
+
+    <select class="top-select" id="sel-theme" onchange="changeTheme(this.value)">
+      <option value="auto" id="opt-theme-auto">Сезон (Авто)</option>
+      <option value="off" id="opt-theme-off">Обычная тема</option>
+    </select>
+
+    <select class="top-select" id="sel-lang" onchange="changeLang(this.value)">
+      <option value="RU">RU</option>
+      <option value="EN">EN</option>
+      <option value="UK">UK</option>
+      <option value="DE">DE</option>
+      <option value="FR">FR</option>
+      <option value="ES">ES</option>
+      <option value="PL">PL</option>
+      <option value="JA">JA</option>
+    </select>
+
+    <button class="win-btn" onclick="pywebview.api.minimize_window()">—</button>
+    <button class="win-btn close" onclick="pywebview.api.close_window()">✕</button>
+  </div>
+</div>
+
+<!-- ОСНОВНАЯ СЕТКА -->
+<div class="main-layout">
+  <div class="left-col">
+    <div class="nav-tabs">
+      <button class="tab-btn active" id="tab-btn-play" onclick="switchTab('play', this)">Графика и Сеть</button>
+      <button class="tab-btn" id="tab-btn-tools" onclick="switchTab('tools', this)">Инструменты</button>
+      <button class="tab-btn" id="tab-btn-dev" style="display:none;" onclick="switchTab('dev', this)">Разработчик</button>
+    </div>
+
+    <!-- ВКЛАДКА 1: ГРАФИКА И СЕТЬ -->
+    <div class="tab-panel active" id="panel-play">
+      <div class="craft-card">
+        <div class="card-title"><span id="t-card-gfx">НАСТРОЙКИ ГРАФИКИ И УПРАВЛЕНИЯ</span></div>
+        <div class="form-grid">
+          <div class="field">
+            <label id="t-lbl-renderer">Графический API (PS3)</label>
+            <select class="craft-select" id="sel-renderer">
+              <option value="Vulkan">Vulkan (Рекомендуется)</option>
+              <option value="OpenGL">OpenGL (Для старых GPU)</option>
+            </select>
+          </div>
+
+          <div class="field">
+            <label id="t-lbl-res">Разрешение экрана</label>
+            <select class="craft-select" id="sel-res">
+              <option value="720p (100%)">1280x720 (720p • 100%)</option>
+              <option value="1080p (150%)">1920x1080 (1080p • 150%)</option>
+              <option value="2K (200%)" selected>2560x1440 (2K • 200%)</option>
+            </select>
+          </div>
+
+          <div class="field">
+            <label id="t-lbl-gfx">Качество графики (PS3)</label>
+            <select class="craft-select" id="sel-gfx">
+              <option value="0" id="t-gfx-0">Низкий (Без AA, AF 2x)</option>
+              <option value="1" id="t-gfx-1" selected>Средний (Без AA, AF 8x)</option>
+              <option value="2" id="t-gfx-2">Высокий (Auto AA, AF 16x)</option>
+            </select>
+          </div>
+
+          <div class="field">
+            <label id="t-lbl-fps">Частота кадров (FPS)</label>
+            <select class="craft-select" id="sel-fps">
+              <option value="0" id="t-fps-0" selected>30 FPS (Правильная физика)</option>
+              <option value="1" id="t-fps-1">Без ограничений (Off)</option>
+            </select>
+          </div>
+
+          <div class="field">
+            <label id="t-lbl-win">Режим окна</label>
+            <select class="craft-select" id="sel-win">
+              <option value="0" id="t-win-0" selected>На весь экран</option>
+              <option value="1" id="t-win-1">В окне</option>
+            </select>
+          </div>
+
+          <div class="field" style="justify-content: flex-end;">
+            <button class="sticker-btn primary" id="t-btn-save" onclick="saveAllSettings()">Сохранить настройки</button>
+          </div>
+        </div>
+
+        <div style="margin-top: 10px; display: flex; flex-direction: column; gap: 4px;">
+          <label class="check-row">
+            <input type="checkbox" id="chk-mouse" checked>
+            <span id="t-chk-mouse">Управление мышью в редакторе и меню (ЛКМ — выбор, ПКМ — хвататься за блоки) [PS3 + PS4]</span>
+          </label>
+          <label class="check-row">
+            <input type="checkbox" id="chk-discord" checked>
+            <span id="t-chk-discord">Discord Rich Presence (показывать статус и локацию в Discord)</span>
+          </label>
+        </div>
+      </div>
+      <!-- КАРТОЧКА СЕТИ И СЕРВЕРА LBP3 -->
+      <div class="craft-card">
+        <div class="card-title"><span id="t-card-net">СЕТЬ RPCN И СЕРВЕР LITTLEBIGPLANET 3</span></div>
+        <div class="row-inline" style="margin-bottom: 8px;">
+          <select class="craft-select" id="sel-srv-preset" style="width: 195px;" onchange="onPresetChange(this.value)">
+            <option value="Offline">Offline (Original)</option>
+            <option value="Beacon (LBP Union)">Beacon (LBP Union)</option>
+            <option value="Bonsai (Refresh)">Bonsai (Refresh)</option>
+            <option value="Custom URL">Custom URL</option>
+          </select>
+          <input class="craft-input" id="inp-srv-url" style="flex: 1;" placeholder="URL сервера (например, https://lbpunion.com)">
+          <button class="sticker-btn purple" id="t-btn-patch" onclick="patchEboot()">Патч EBOOT</button>
+          <button class="sticker-btn" id="t-btn-restore-eboot" onclick="restoreEboot()">Оригинал</button>
+        </div>
+
+        <label class="check-row" style="margin-bottom: 6px;">
+          <input type="checkbox" id="chk-rpcn" checked onchange="toggleRpcnInputs()">
+          <span id="t-chk-rpcn">Включить сеть RPCN (PSN эмуляция для PS3)</span>
+        </label>
+
+        <div class="row-inline">
+          <input class="craft-input" id="inp-rpcn-user" style="flex: 1;" placeholder="Логин RPCN (NPID)">
+          <input class="craft-input" id="inp-rpcn-pass" type="password" style="flex: 1;" placeholder="Пароль RPCN">
+          <button class="sticker-btn info" id="t-btn-reg" onclick="registerRpcn()">Регистрация RPCN</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- ВКЛАДКА 2: ИНСТРУМЕНТЫ -->
+    <div class="tab-panel" id="panel-tools">
+      <div class="craft-card">
+        <div class="card-title"><span id="t-card-diag">ПАПКИ, ДИАГНОСТИКА И ОБНОВЛЕНИЯ (.PKG)</span></div>
+        <div class="row-inline" style="margin-bottom: 8px;">
+          <button class="sticker-btn" style="flex: 1;" id="t-btn-open-game" onclick="pywebview.api.open_game_folder()">Папка игры</button>
+          <button class="sticker-btn" style="flex: 1;" id="t-btn-open-emu" onclick="pywebview.api.open_emu_folder()">Папка эмулятора</button>
+          <button class="sticker-btn info" style="flex: 1;" id="t-btn-open-gui" onclick="pywebview.api.open_emu_gui()">GUI эмулятора</button>
+        </div>
+        <div class="row-inline" style="margin-bottom: 8px;">
+          <button class="sticker-btn success" style="flex: 1;" id="t-btn-health" onclick="pywebview.api.run_health_check()">Проверка сборки</button>
+          <button class="sticker-btn" style="flex: 1;" id="t-btn-cache" onclick="pywebview.api.clear_shader_cache()">Очистить кэш шейдеров</button>
+        </div>
+        <button class="sticker-btn primary" style="width: 100%;" id="t-btn-pkg" onclick="installPkg()">Выбрать папку с .pkg и установить по порядку</button>
+      </div>
+
+      <div class="craft-card">
+        <div class="card-title"><span id="t-card-saves">МЕНЕДЖЕР СОХРАНЕНИЙ И ПРОФИЛЯ СЭКБОЯ</span></div>
+        <div class="row-inline" style="margin-bottom: 8px;">
+          <button class="sticker-btn info" style="flex: 1;" id="t-btn-backup" onclick="createBackup()">Создать бэкап</button>
+          <select class="craft-select" id="sel-backups" style="flex: 1.4;">
+            <option value="---">---</option>
+          </select>
+        </div>
+        <div class="row-inline">
+          <button class="sticker-btn success" style="flex: 1;" id="t-btn-restore-save" onclick="restoreBackup()">Восстановить бэкап</button>
+          <button class="sticker-btn danger" style="flex: 1;" id="t-btn-del-save" onclick="deleteSaves()">Сбросить сохранения</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- ВКЛАДКА 3: РАЗРАБОТЧИК (только при наличии файла debug) -->
+    <div class="tab-panel" id="panel-dev">
+      <div class="craft-card">
+        <div class="card-title"><span>DEVELOPER MODE (DEBUG FILE ACTIVE)</span></div>
+        <div class="field" style="margin-bottom: 10px;">
+          <label id="t-dev-season">Принудительный тест сезонов и анимаций</label>
+          <div class="pill-group" style="justify-content: space-between;">
+            <button class="pill-btn active" onclick="forceSeason('auto', this)">Auto</button>
+            <button class="pill-btn" onclick="forceSeason('winter', this)">Winter</button>
+            <button class="pill-btn" onclick="forceSeason('spring', this)">Spring</button>
+            <button class="pill-btn" onclick="forceSeason('summer', this)">Summer</button>
+            <button class="pill-btn" onclick="forceSeason('autumn', this)">Autumn</button>
+            <button class="pill-btn" onclick="forceSeason('default', this)">Off</button>
+          </div>
+        </div>
+        <div class="row-inline" style="margin-bottom: 8px;">
+          <button class="sticker-btn purple" style="flex: 1;" onclick="pywebview.api.enable_rpcs3_debug()">Включить Debug в RPCS3</button>
+          <button class="sticker-btn info" style="flex: 1;" onclick="pywebview.api.inspect_system()">Инспектор EBOOT и мыши</button>
+        </div>
+        <button class="sticker-btn success" style="width: 100%;" onclick="pywebview.api.force_rpc_popup()">Тест Discord Rich Presence</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ПРАВАЯ КОЛОНКА: СТАТУС, DISCORD И СОВЕТЫ -->
+  <div class="right-col">
+    <div class="craft-card">
+      <div class="card-title"><span id="t-card-status">СТАТУС ИГРЫ</span></div>
+      <div class="status-pill" style="width: 100%; margin-bottom: 8px;">
+        <span class="dot" id="status-dot"></span>
+        <span id="lbl-game-status">Проверка...</span>
+      </div>
+      <div style="font-size: 11.5px; color: var(--text-muted); line-height: 1.45;" id="t-platform-hint">
+        Платформа PS3 использует RPCS3. Для редактора включите мышь: ЛКМ — выбор, ПКМ — хвататься за блоки.
+      </div>
+    </div>
+
+    <div class="craft-card" style="flex: 1; display: flex; flex-direction: column; justify-content: space-between;">
+      <div>
+        <div class="card-title"><span>DISCORD RICH PRESENCE</span></div>
+        <div class="field" style="margin-bottom: 10px;">
+          <label id="t-lbl-rpc-loc">Где вы сейчас находитесь</label>
+          <select class="craft-select" id="sel-rpc-loc" onchange="changeRpcLocation(this.value)"></select>
+        </div>
+        <div style="font-size: 11.5px; color: var(--text-muted); line-height: 1.45;" id="t-rpc-desc">
+          Статус автоматически обновляется в вашем профиле Discord (например: «Играет в Ракете» или «Играет в Редакторе»).
+        </div>
+      </div>
+
+      <div style="background: rgba(0,0,0,0.25); padding: 9px 11px; border-radius: 10px; font-size: 11px; color: var(--accent-secondary);">
+        <strong id="t-controls-title">Управление мышью:</strong><br>
+        <span id="t-controls-body">ЛКМ — Выбор / Прыжок<br>ПКМ — Хвататься (R1)<br>Колёсико — Слои (L1/L2)</span>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- НИЖНЯЯ ПАНЕЛЬ ЗАПУСКА -->
+<div class="bottom-dock">
+  <div style="font-size: 12px; color: var(--text-muted);" id="lbl-footer-note">
+    • Craft &amp; Stitch Launcher v1.1
+  </div>
+  <button class="btn-play-hero" id="btn-play-main" onclick="launchGame()">ИГРАТЬ</button>
+</div>
+<script>
+  const canvas = document.getElementById('season-canvas');
+  const ctx = canvas.getContext('2d');
+  let particles = [];
+  let activeSymbol = '❄';
+  let activeColor = '#e1f5fe';
+  let animRunning = true;
+
+  function resizeCanvas() {
+    canvas.width = window.innerWidth;
+    canvas.height = window.innerHeight;
+  }
+  window.addEventListener('resize', resizeCanvas);
+  resizeCanvas();
+
+  function initParticles(symbol, color) {
+    activeSymbol = symbol;
+    activeColor = color;
+    particles = [];
+    if (!symbol) {
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+      return;
+    }
+    for (let i = 0; i < 34; i++) {
+      particles.push({
+        x: Math.random() * canvas.width,
+        y: Math.random() * canvas.height,
+        speed: 0.7 + Math.random() * 1.6,
+        drift: -0.4 + Math.random() * 0.8,
+        size: 11 + Math.floor(Math.random() * 7),
+        angle: Math.random() * Math.PI * 2
+      });
+    }
+  }
+
+  function renderLoop() {
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
+    if (activeSymbol && particles.length > 0) {
+      ctx.fillStyle = activeColor;
+      ctx.globalAlpha = 0.75;
+      for (const p of particles) {
+        p.y += p.speed;
+        p.angle += 0.02;
+        p.x += p.drift + Math.sin(p.angle) * 0.35;
+        if (p.y > canvas.height + 20) {
+          p.y = -15;
+          p.x = Math.random() * canvas.width;
+        }
+        ctx.font = `${p.size}px "Segoe UI Emoji", sans-serif`;
+        ctx.fillText(activeSymbol, p.x, p.y);
+      }
+    }
+    requestAnimationFrame(renderLoop);
+  }
+  renderLoop();
+
+  function applySeasonClass(season) {
+    document.body.className = season === 'default' ? '' : `season-${season}`;
+    const map = {
+      winter: ['❄', '#e1f5fe'],
+      spring: ['🌸', '#f8bbd0'],
+      summer: ['🍃', '#a5d6a7'],
+      autumn: ['🍂', '#ffcc80'],
+      default: [null, '#ffffff']
+    };
+    const [sym, col] = map[season] || map.default;
+    initParticles(sym, col);
+  }
+
+  function switchTab(name, btn) {
+    document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+    document.querySelectorAll('.tab-panel').forEach(p => p.classList.remove('active'));
+    btn.classList.add('active');
+    document.getElementById(`panel-${name}`).classList.add('active');
+  }
+
+  function onPresetChange(val) {
+    const presets = {
+      'Offline': '',
+      'Beacon (LBP Union)': 'https://lbpunion.com',
+      'Bonsai (Refresh)': 'https://littlebigrefresh.com'
+    };
+    if (val in presets) {
+      document.getElementById('inp-srv-url').value = presets[val];
+    }
+  }
+
+  function toggleRpcnInputs() {
+    const on = document.getElementById('chk-rpcn').checked;
+    document.getElementById('inp-rpcn-user').disabled = !on;
+    document.getElementById('inp-rpcn-pass').disabled = !on;
+  }
+</script>
+<script>
+  async function syncFromPython() {
+    const state = await pywebview.api.get_initial_state();
+    document.getElementById('sel-lang').value = state.lang;
+    document.getElementById('sel-theme').value = state.theme_mode;
+    document.getElementById('sel-srv-preset').value = state.server_preset;
+    document.getElementById('inp-srv-url').value = state.custom_server_url || '';
+    document.getElementById('inp-rpcn-user').value = state.rpcn_user || '';
+    document.getElementById('inp-rpcn-pass').value = state.rpcn_pass || '';
+    document.getElementById('chk-rpcn').checked = state.rpcn_enabled;
+    document.getElementById('chk-mouse').checked = state.mouse_support;
+    document.getElementById('chk-discord').checked = state.discord_rpc_enabled;
+
+    document.getElementById('plat-ps3').classList.toggle('active', state.platform === 'PS3');
+    document.getElementById('plat-ps4').classList.toggle('active', state.platform === 'PS4');
+
+    if (state.is_dev) {
+      document.getElementById('tab-btn-dev').style.display = 'inline-block';
+      document.getElementById('brand-title').textContent = 'Craft & Stitch [ Dev ]';
+    }
+
+    applySeasonClass(state.active_season);
+    applyTranslations(state);
+    toggleRpcnInputs();
+    updateBackupsDropdown(state.backups);
+  }
+
+  function applyTranslations(state) {
+    const t = state.texts;
+    document.getElementById('lbl-patch-ver').textContent = state.patch_version;
+    document.getElementById('opt-theme-auto').textContent = t.theme_auto;
+    document.getElementById('opt-theme-off').textContent = t.theme_off;
+    document.getElementById('tab-btn-play').textContent = t.tab_settings;
+    document.getElementById('tab-btn-tools').textContent = t.tab_tools;
+    document.getElementById('tab-btn-dev').textContent = t.tab_dev;
+
+    document.getElementById('t-lbl-renderer').textContent = t.lbl_renderer;
+    document.getElementById('t-lbl-res').textContent = t.lbl_res;
+    document.getElementById('t-lbl-gfx').textContent = t.lbl_gfx;
+    document.getElementById('t-gfx-0').textContent = t.gfx_opts[0];
+    document.getElementById('t-gfx-1').textContent = t.gfx_opts[1];
+    document.getElementById('t-gfx-2').textContent = t.gfx_opts[2];
+    document.getElementById('t-lbl-fps').textContent = t.lbl_fps;
+    document.getElementById('t-fps-0').textContent = t.fps_opts[0];
+    document.getElementById('t-fps-1').textContent = t.fps_opts[1];
+    document.getElementById('t-lbl-win').textContent = t.lbl_win;
+    document.getElementById('t-win-0').textContent = t.win_opts[0];
+    document.getElementById('t-win-1').textContent = t.win_opts[1];
+
+    document.getElementById('t-btn-save').textContent = t.btn_save_cfg;
+    document.getElementById('t-chk-mouse').textContent = t.chk_mouse;
+    document.getElementById('t-chk-discord').textContent = t.chk_discord;
+    document.getElementById('inp-srv-url').placeholder = t.ph_srv_url;
+    document.getElementById('t-btn-patch').textContent = t.btn_patch_eboot;
+    document.getElementById('t-btn-restore-eboot').textContent = t.btn_restore_eboot;
+    document.getElementById('t-chk-rpcn').textContent = t.chk_rpcn;
+    document.getElementById('inp-rpcn-user').placeholder = t.ph_user;
+    document.getElementById('inp-rpcn-pass').placeholder = t.ph_pass;
+    document.getElementById('t-btn-reg').textContent = t.btn_reg_rpcn;
+
+    document.getElementById('t-btn-open-game').textContent = t.btn_open_game;
+    document.getElementById('t-btn-open-emu').textContent = t.btn_open_emu;
+    document.getElementById('t-btn-open-gui').textContent = t.btn_open_emu_gui;
+    document.getElementById('t-btn-health').textContent = t.btn_health;
+    document.getElementById('t-btn-cache').textContent = t.btn_clear_cache;
+    document.getElementById('t-btn-pkg').textContent = t.btn_pkg;
+    document.getElementById('t-btn-backup').textContent = t.btn_backup;
+    document.getElementById('t-btn-restore-save').textContent = t.btn_restore;
+    document.getElementById('t-btn-del-save').textContent = t.btn_delete;
+    document.getElementById('btn-play-main').textContent = t.btn_play;
+
+    const dot = document.getElementById('status-dot');
+    dot.className = 'dot ' + (state.game_ready ? 'ready' : 'err');
+    document.getElementById('lbl-game-status').textContent = state.status_text;
+
+    const locSel = document.getElementById('sel-rpc-loc');
+    locSel.innerHTML = '';
+    for (const [k, label] of Object.entries(state.rpc_locations)) {
+      const opt = document.createElement('option');
+      opt.value = k;
+      opt.textContent = label;
+      if (k === state.current_rpc_loc) opt.selected = true;
+      locSel.appendChild(opt);
+    }
+  }
+
+  function updateBackupsDropdown(list) {
+    const sel = document.getElementById('sel-backups');
+    sel.innerHTML = '';
+    const items = (list && list.length) ? list : ['---'];
+    for (const item of items) {
+      const opt = document.createElement('option');
+      opt.value = item;
+      opt.textContent = item;
+      sel.appendChild(opt);
+    }
+  }
+
+  async function setPlatform(plat) {
+    const state = await pywebview.api.set_platform(plat);
+    document.getElementById('plat-ps3').classList.toggle('active', plat === 'PS3');
+    document.getElementById('plat-ps4').classList.toggle('active', plat === 'PS4');
+    applyTranslations(state);
+  }
+
+  async function changeLang(lang) {
+    const state = await pywebview.api.set_language(lang);
+    applyTranslations(state);
+  }
+
+  async function changeTheme(mode) {
+    const season = await pywebview.api.set_theme_mode(mode);
+    applySeasonClass(season);
+  }
+
+  async function forceSeason(season, btn) {
+    btn.parentElement.querySelectorAll('.pill-btn').forEach(b => b.classList.remove('active'));
+    btn.classList.add('active');
+    const active = await pywebview.api.set_dev_season(season);
+    applySeasonClass(active);
+  }
+
+  async function changeRpcLocation(locKey) {
+    await pywebview.api.set_rpc_location(locKey);
+  }
+
+  async function saveAllSettings() {
+    const payload = {
+      renderer: document.getElementById('sel-renderer').value,
+      resolution: document.getElementById('sel-res').value,
+      gfx_idx: parseInt(document.getElementById('sel-gfx').value),
+      fps_idx: parseInt(document.getElementById('sel-fps').value),
+      win_idx: parseInt(document.getElementById('sel-win').value),
+      mouse_support: document.getElementById('chk-mouse').checked,
+      discord_rpc_enabled: document.getElementById('chk-discord').checked,
+      server_preset: document.getElementById('sel-srv-preset').value,
+      custom_server_url: document.getElementById('inp-srv-url').value,
+      rpcn_enabled: document.getElementById('chk-rpcn').checked,
+      rpcn_user: document.getElementById('inp-rpcn-user').value,
+      rpcn_pass: document.getElementById('inp-rpcn-pass').value
+    };
+    await pywebview.api.save_settings(payload);
+  }
+
+  async function patchEboot() {
+    const url = document.getElementById('inp-srv-url').value;
+    const preset = document.getElementById('sel-srv-preset').value;
+    await pywebview.api.patch_eboot(preset, url);
+  }
+
+  async function restoreEboot() {
+    await pywebview.api.restore_eboot();
+  }
+
+  async function registerRpcn() {
+    const res = await pywebview.api.register_rpcn();
+    if (res) {
+      document.getElementById('inp-rpcn-user').value = res.user || '';
+      document.getElementById('inp-rpcn-pass').value = res.pass || '';
+    }
+  }
+
+  async function installPkg() {
+    const ver = await pywebview.api.install_pkg_folder();
+    if (ver) document.getElementById('lbl-patch-ver').textContent = ver;
+  }
+
+  async function createBackup() {
+    const list = await pywebview.api.backup_saves();
+    if (list) updateBackupsDropdown(list);
+  }
+
+  async function restoreBackup() {
+    const name = document.getElementById('sel-backups').value;
+    await pywebview.api.restore_saves(name);
+  }
+
+  async function deleteSaves() {
+    await pywebview.api.delete_saves();
+  }
+
+  async function launchGame() {
+    const loc = await pywebview.api.launch_game();
+    if (loc) document.getElementById('sel-rpc-loc').value = loc;
+  }
+
+  window.addEventListener('pywebviewready', syncFromPython);
+</script>
+</body>
+</html>
+
+
